@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="en" >
+<head>
+  <meta charset="UTF-8">
+  <title>DASHBOARD OPR UPDATE</title>
+  
+
+</head>
+<body>
+<!-- partial:index.partial.html -->
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<title>Papan Aksi Eksekutif - One Page Report</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<!-- Ikon & Font -->
+<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+
+<!-- jsPDF & html2canvas -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+
+<style>
+  :root{
+    --yellow:#ffcf33; /* utama */
+    --yellow-deep:#ffc107;
+    --black:#111111;
+    --white:#ffffff;
+    --muted:#f6f6f6;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;background:linear-gradient(180deg,var(--muted),#fff);font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,"Helvetica Neue",Arial,sans-serif;color:var(--black)}
+  /* Header */
+  .app-header{
+    position:sticky;top:0;z-index:10;
+    background:linear-gradient(90deg,var(--yellow) 0%, var(--yellow-deep) 50%, #ffe68a 100%);
+    color:var(--black);box-shadow:0 8px 24px rgba(0,0,0,.08)
+  }
+  .wrap{max-width:1100px;margin:auto;padding:20px}
+  .brand{display:flex;align-items:center;gap:14px}
+  .brand img{width:52px;height:52px;object-fit:contain;background:#fff;border-radius:14px;padding:6px;border:2px solid rgba(0,0,0,.08)}
+  .title{font-weight:800;letter-spacing:.2px;font-size:clamp(16px,2.6vw,22px)}
+  .subtitle{font-weight:600;opacity:.85;font-size:clamp(12px,2vw,14px)}
+
+  /* Card */
+  .card{background:#fff;border:1px solid #eee;border-radius:18px;padding:18px;box-shadow:0 8px 24px rgba(0,0,0,.06);transition:transform .15s ease}
+  .card:hover{transform:translateY(-2px)}
+  .grid{display:grid;gap:16px}
+  @media(min-width:900px){ .grid-2{grid-template-columns:1fr 1fr} .grid-3{grid-template-columns:repeat(3,1fr)} }
+  label{font-weight:600;font-size:.95rem;margin-bottom:6px;display:block}
+  input[type="text"], input[type="date"], input[type="time"], select, textarea{
+    width:100%;padding:12px 12px;border:1px solid #e6e6e6;border-radius:12px;background:#fff;outline:none;
+  }
+  input:focus, select:focus, textarea:focus{border-color:var(--yellow-deep);box-shadow:0 0 0 4px rgba(255,193,7,.25)}
+  textarea{min-height:92px;resize:vertical}
+  .pill{display:inline-flex;align-items:center;gap:8px;padding:8px 12px;border-radius:999px;background:var(--black);color:#fff;font-weight:600}
+  .btn{
+    display:inline-flex;align-items:center;gap:8px;border:0;border-radius:12px;
+    background:var(--black);color:#fff;font-weight:700;padding:12px 16px;cursor:pointer}
+  .btn.secondary{background:var(--yellow-deep);color:#000}
+  .btn.ghost{background:#fff;border:1px dashed #ddd;color:#222}
+  .btn.small{padding:8px 10px;font-weight:700;border-radius:10px}
+  .btn:hover{filter:brightness(.95)}
+  .hint{font-size:.85rem;color:#666;margin-top:6px}
+
+  /* Dinamik list item */
+  .dyn-item{display:flex;gap:10px;margin-bottom:10px}
+  .dyn-item input{flex:1}
+  .icon-btn{background:#000;color:#fff;border:0;border-radius:10px;width:40px;height:40px;display:inline-grid;place-items:center;cursor:pointer}
+  .icon-btn.alt{background:#ffd95e;color:#000;border:1px solid #e7b400}
+  .icon-btn.delete{background:#ff5555}
+
+  /* Gallery */
+  .gallery{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+  @media(min-width:720px){.gallery{grid-template-columns:repeat(4,1fr)}}
+  .gallery .tile{position:relative;aspect-ratio:4/3;border:1px solid #eee;border-radius:12px;overflow:hidden;background:#fafafa}
+  .gallery img{width:100%;height:100%;object-fit:cover}
+  .gallery .tile .rm{position:absolute;top:6px;right:6px;background:rgba(0,0,0,.75);color:#fff;border:0;border-radius:9px;width:30px;height:30px;display:grid;place-items:center;cursor:pointer}
+
+  /* Panel bawah */
+  .footer-actions{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin:22px 0 34px}
+  .badge{display:inline-flex;align-items:center;gap:8px;background:#fff;border:1px solid #eee;padding:10px 12px;border-radius:12px}
+
+  /* Jam analog mini */
+  .clock{width:72px;height:72px;border:3px solid var(--black);border-radius:50%;position:relative;background:#fff}
+  .hand{position:absolute;left:50%;top:50%;transform-origin:bottom center;background:#111}
+  .hand.h{width:4px;height:22px;transform:translate(-50%,-100%) rotate(0deg)}
+  .hand.m{width:3px;height:28px;transform:translate(-50%,-100%) rotate(0deg)}
+  .dot{position:absolute;width:8px;height:8px;background:var(--yellow-deep);border-radius:50%;left:50%;top:50%;transform:translate(-50%,-50%)}
+
+  /* PDF canvas (template tersembunyi) */
+  #pdfSheet{width:794px; /* A4 px @96dpi ≈ 794x1123 */ min-height:1123px;background:#fff;color:#000;padding:32px 36px; display:none}
+  #pdfSheet h2{margin:0 0 8px;font-weight:800}
+  .divider{height:3px;background:linear-gradient(90deg,var(--yellow-deep),#ffe27a);margin:8px 0 16px;border-radius:4px}
+  .kv{display:grid;grid-template-columns:150px 1fr;gap:6px 14px}
+  .bullet li{margin:4px 0}
+  .pdf-gallery{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:8px}
+  .pdf-gallery img{width:100%;height:160px;object-fit:cover;border:1px solid #ddd;border-radius:8px}
+  .logo-box{display:flex;align-items:center;gap:12px}
+  .logo-box img{width:58px;height:58px;object-fit:contain;border:1px solid #eee;border-radius:10px;background:#fff;padding:6px}
+  /* PENAMBAHAN KOD BARU UNTUK TANDATANGAN */
+  .signature-area{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-top:40px;page-break-inside:avoid}
+  .signature-box{padding-top:10px;font-size:12px;line-height:1.5}
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header class="app-header">
+  <div class="wrap">
+    <div class="brand">
+      <img id="headerLogo" src="https://upload.wikimedia.org/wikipedia/commons/thumb/6/60/Coat_of_arms_of_Malaysia.svg/320px-Coat_of_arms_of_Malaysia.svg.png" alt="Logo">
+      <div>
+        <div class="title">Papan Aksi Eksekutif — One Page Report</div>
+        <div class="subtitle">e-Pengurusan Kurikulum • Jana OPR satu halaman dengan sekali klik</div>
+      </div>
+      <span class="pill" style="margin-left:auto"><i class="fa-solid fa-bolt"></i> CEPAT & RINGKAS</span>
+    </div>
+  </div>
+</header>
+
+<!-- KANDUNGAN -->
+<main class="wrap" style="margin-top:16px">
+  <div class="grid grid-2">
+    <!-- Kiri: Borang -->
+    <section class="card">
+      <div class="grid grid-2">
+        <div>
+          <label>Logo Sekolah (pilihan)</label>
+          <input type="file" id="logoInput" accept="image/*">
+          <div class="hint">Muat naik untuk ganti logo di atas & dalam PDF.</div>
+        </div>
+        <div>
+          <label>Tahun</label>
+          <select id="tahun">
+            <option value="">Pilih tahun</option>
+          </select>
+        </div>
+      </div>
+
+      <div style="margin-top:10px">
+        <label>Nama Program/Aktiviti</label>
+        <input id="namaProgram" type="text" placeholder="Contoh: Bengkel Fail Digital" required>
+      </div>
+
+      <div class="grid grid-3" style="margin-top:10px">
+        <div>
+          <label>Anjuran</label>
+          <select id="anjuran">
+            <option>Sekolah</option>
+            <option>PPD</option>
+            <option>Unit Kokurikulum</option>
+            <option>JPN</option>
+            <option>KPM</option>
+          </select>
+        </div>
+        <div>
+          <label>Tarikh</label>
+          <input id="tarikh" type="date">
+          <div class="hint">Hari auto-dikira</div>
+        </div>
+        <div>
+          <label>Hari</label>
+          <input id="hari" type="text" placeholder="—" readonly>
+        </div>
+      </div>
+
+      <div class="grid grid-2" style="margin-top:10px;align-items:center">
+        <div>
+          <label>Masa</label>
+          <input id="masa" type="time" value="12:45">
+        </div>
+        <div style="display:flex;align-items:center;gap:12px">
+          <div class="clock" id="miniClock">
+            <div class="hand h" id="hHand"></div>
+            <div class="hand m" id="mHand"></div>
+            <div class="dot"></div>
+          </div>
+          <span class="badge"><i class="fa-regular fa-clock"></i> Pratonton jam analog</span>
+        </div>
+      </div>
+
+      <!-- Objektif -->
+      <div style="margin-top:18px">
+        <label>Objektif</label>
+        <div id="objWrap"></div>
+        <div style="display:flex;gap:8px;margin-top:6px">
+          <button class="btn secondary small" type="button" onclick="addDyn('objWrap','obj')"><i class="fa-solid fa-plus"></i> Tambah Objektif</button>
+          <button class="btn ghost small" type="button" onclick="seedObj()"><i class="fa-solid fa-wand-magic-sparkles"></i> Auto-contoh</button>
+        </div>
+      </div>
+
+      <!-- Impak -->
+      <div style="margin-top:16px">
+        <label>Impak</label>
+        <div id="impWrap"></div>
+        <div style="display:flex;gap:8px;margin-top:6px">
+          <button class="btn secondary small" type="button" onclick="addDyn('impWrap','imp')"><i class="fa-solid fa-plus"></i> Tambah Impak</button>
+          <button class="btn ghost small" type="button" onclick="seedImp()"><i class="fa-solid fa-wand-magic-sparkles"></i> Auto-contoh</button>
+        </div>
+      </div>
+
+      <!-- Lampiran -->
+      <div style="margin-top:16px">
+        <label>Lampiran Gambar Aktiviti</label>
+        <input id="lampiran" type="file" multiple accept="image/*" onchange="handleImages(this.files)">
+        <div class="hint">Muat naik beberapa gambar; boleh buang jika tersilap.</div>
+        <div class="gallery" id="gallery" style="margin-top:10px"></div>
+      </div>
+
+      <div class="footer-actions">
+        <button class="btn" type="button" onclick="downloadOPR()"><i class="fa-solid fa-file-pdf"></i> Jana OPR (PDF)</button>
+        <button class="btn secondary" type="button" onclick="resetForm()"><i class="fa-solid fa-rotate"></i> Reset</button>
+      </div>
+    </section>
+
+    <!-- Kanan: Ringkasan langsung -->
+    <aside class="card" id="liveCard">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px">
+        <div class="logo-box">
+          <img id="liveLogo" src="https://upload.wikimedia.org/wikipedia/commons/thumb/6/60/Coat_of_arms_of_Malaysia.svg/320px-Coat_of_arms_of_Malaysia.svg.png" alt="logo">
+          <div>
+            <div style="font-weight:800">Ringkasan OPR</div>
+            <div style="font-size:.9rem;color:#666">Kemas kini masa nyata</div>
+          </div>
+        </div>
+        <span class="pill"><i class="fa-solid fa-shield-halved"></i> Versi Draf</span>
+      </div>
+      <div class="divider"></div>
+      <div id="liveSummary" style="line-height:1.55">
+        <strong>Tahun:</strong> <span data-bind="tahun">—</span><br>
+        <strong>Nama Program:</strong> <span data-bind="nama">—</span><br>
+        <strong>Anjuran:</strong> <span data-bind="anjuran">—</span><br>
+        <strong>Tarikh/Hari:</strong> <span data-bind="tarikh">—</span> (<span data-bind="hari">—</span>)<br>
+        <strong>Masa:</strong> <span data-bind="masa">—</span>
+        <div style="margin-top:8px">
+          <strong>Objektif</strong>
+          <ol id="liveObj"></ol>
+          <strong>Impak</strong>
+          <ol id="liveImp"></ol>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <div style="margin-top:12px;text-align:center;color:#777;font-size:.9rem">
+    Tema: <b style="color:#000">Hitam</b> • <b style="color:#e0a800">Kuning</b> • Putih  —  Reka bentuk responsif & siap-cetak.
+  </div>
+</main>
+
+<!-- TEMPLATE PDF TERSEMBUNYI -->
+<div id="pdfSheet">
+  <div style="display:flex;align-items:center;gap:12px;justify-content:space-between">
+    <div class="logo-box">
+      <img id="pdfLogo" src="https://upload.wikimedia.org/wikipedia/commons/thumb/6/60/Coat_of_arms_of_Malaysia.svg/320px-Coat_of_arms_of_Malaysia.svg.png" alt="logo">
+      <div>
+        <!-- DIUBAH MENGIKUT PERMINTAAN -->
+        <div style="font-size:18px;font-weight:800">SMK LUAR BANDAR MIRI (YEE4401)</div>
+        <div style="font-weight:700; font-size:16px;">ONE PAGE REPORT (OPR) TAHUN <span id="pdfTahun">—</span></div>
+      </div>
+    </div>
+  </div>
+  <div class="divider"></div>
+
+  <div class="kv" style="margin-top:6px">
+    <div><strong>Nama Program/Aktiviti</strong></div><div id="pdfNama">—</div>
+    <div><strong>Anjuran</strong></div><div id="pdfAnjuran">—</div>
+    <div><strong>Tarikh</strong></div><div id="pdfTarikh">—</div>
+    <div><strong>Hari</strong></div><div id="pdfHari">—</div>
+    <div><strong>Masa</strong></div><div id="pdfMasa">—</div>
+  </div>
+
+  <h3 style="margin-top:18px;margin-bottom:4px">Objektif :</h3>
+  <ol class="bullet" id="pdfObj"></ol>
+
+  <h3 style="margin-top:6px;margin-bottom:4px">Impak :</h3>
+  <ol class="bullet" id="pdfImp"></ol>
+
+  <!-- KEDUDUKAN LAMPIRAN DIUBAH KE ATAS TANDATANGAN -->
+  <h3 style="margin-top:8px;margin-bottom:6px">Lampiran Gambar Aktiviti :</h3>
+  <div class="pdf-gallery" id="pdfGallery"></div>
+  
+  <!-- KOD BARU UNTUK RUANG TANDATANGAN -->
+  <div class="signature-area">
+    <div class="signature-box">
+      <p>Disediakan oleh,</p>
+      <br><br><br>
+      <p style="margin:0;">(...................................................)</p>
+      <p style="margin:0;">Nama:</p>
+      <p style="margin:0;">Jawatan:</p>
+    </div>
+    <div class="signature-box">
+      <p>Disahkan oleh,</p>
+      <br><br><br>
+      <p style="margin:0;">(...................................................)</p>
+      <p style="margin:0;">Nama:</p>
+      <p style="margin:0;">Jawatan:</p>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  // --- Util ---
+  const pad=(n)=> (n<10?'0':'')+n;
+  const hariMY=['Ahad','Isnin','Selasa','Rabu','Khamis','Jumaat','Sabtu'];
+
+  // Tahun dropdown dinamik
+  (function seedYears(){
+    const now=new Date().getFullYear();
+    const sel=document.getElementById('tahun');
+    for(let y=now-1;y<=now+5;y++){
+      const op=document.createElement('option');op.value=y;op.textContent=y; if(y===now)op.selected=true; sel.appendChild(op);
+    }
+    bindSummary();
+  })();
+
+  // Kira hari dari tarikh
+  document.getElementById('tarikh').addEventListener('change', e=>{
+    const d=new Date(e.target.value);
+    if(!isNaN(d)) document.getElementById('hari').value=hariMY[d.getDay()];
+    bindSummary();
+  });
+
+  // Logo upload
+  const logoInput=document.getElementById('logoInput');
+  logoInput.addEventListener('change', async (e)=>{
+    const file=e.target.files[0]; if(!file) return;
+    const url=await fileToDataURL(file);
+    document.getElementById('headerLogo').src=url;
+    document.getElementById('liveLogo').src=url;
+  });
+
+  // Masa -> jam analog mini
+  const hHand=document.getElementById('hHand'), mHand=document.getElementById('mHand');
+  function setClockFromTimeStr(str){
+    const [H,M]=str.split(':').map(Number);
+    const hDeg=(H%12)*30 + (M/60)*30;
+    const mDeg=M*6;
+    hHand.style.transform=`translate(-50%,-100%) rotate(${hDeg}deg)`;
+    mHand.style.transform=`translate(-50%,-100%) rotate(${mDeg}deg)`;
+  }
+  const masaEl=document.getElementById('masa');
+  setClockFromTimeStr(masaEl.value);
+  masaEl.addEventListener('input', ()=>{ setClockFromTimeStr(masaEl.value); bindSummary(); });
+
+  // Tambah baris dinamik
+  function addDyn(containerId, name, value=''){
+    const wrap=document.getElementById(containerId);
+    const row=document.createElement('div');
+    row.className='dyn-item';
+    row.innerHTML=`
+      <input type="text" placeholder="${name==='obj'?'Objektif':'Impak'}" value="${escapeHtml(value)}" data-name="${name}">
+      <button class="icon-btn alt" title="Naik" type="button"><i class="fa-solid fa-arrow-up"></i></button>
+      <button class="icon-btn alt" title="Turun" type="button"><i class="fa-solid fa-arrow-down"></i></button>
+      <button class="icon-btn delete" title="Padam" type="button"><i class="fa-solid fa-xmark"></i></button>
+    `;
+    wrap.appendChild(row);
+    row.querySelector('input').addEventListener('input', bindSummary);
+    row.querySelectorAll('.icon-btn')[0].onclick=()=>{ if(row.previousElementSibling) wrap.insertBefore(row,row.previousElementSibling); bindSummary(); };
+    row.querySelectorAll('.icon-btn')[1].onclick=()=>{ if(row.nextElementSibling) wrap.insertBefore(row.nextElementSibling,row); bindSummary(); };
+    row.querySelectorAll('.icon-btn')[2].onclick=()=>{ row.remove(); bindSummary(); };
+    bindSummary();
+  }
+  function seedObj(){
+    if(!document.querySelector('#objWrap .dyn-item')) {
+      addDyn('objWrap','obj','Mendigitalkan fail panitia dan kurikulum.');
+      addDyn('objWrap','obj','Menambah literasi digital dalam kalangan guru.');
+      addDyn('objWrap','obj','Menyusun struktur pengurusan fail digital.');
+    }
+  }
+  function seedImp(){
+    if(!document.querySelector('#impWrap .dyn-item')) {
+      addDyn('impWrap','imp','Fail unit kurikulum siap dalam bentuk digital.');
+      addDyn('impWrap','imp','Akses mudah tanpa kebergantungan pada fail fizikal.');
+      addDyn('impWrap','imp','Kemahiran ICT guru meningkat.');
+    }
+  }
+
+  // Gambar lampiran
+  let galleryImgs=[]; // {src}
+  function handleImages(files){
+    [...files].forEach(async f=>{
+      const src = await fileToDataURL(f);
+      galleryImgs.push({src});
+    });
+    renderGallery();
+  }
+  function renderGallery(){
+    const g=document.getElementById('gallery'); g.innerHTML='';
+    galleryImgs.forEach((img,i)=>{
+      const tile=document.createElement('div'); tile.className='tile';
+      tile.innerHTML=`<img src="${img.src}"><button class="rm" title="Padam" type="button"><i class="fa-solid fa-trash"></i></button>`;
+      tile.querySelector('.rm').onclick=()=>{ galleryImgs.splice(i,1); renderGallery(); };
+      g.appendChild(tile);
+    });
+  }
+
+  // Ringkasan langsung
+  ['tahun','namaProgram','anjuran','tarikh','hari','masa'].forEach(id=>{
+    document.getElementById(id).addEventListener('input', bindSummary);
+  });
+  function bindSummary(){
+    setText('[data-bind="tahun"]', document.getElementById('tahun').value || '—');
+    setText('[data-bind="nama"]', document.getElementById('namaProgram').value || '—');
+    setText('[data-bind="anjuran"]', document.getElementById('anjuran').value || '—');
+    const t=document.getElementById('tarikh').value;
+    setText('[data-bind="tarikh"]', t || '—');
+    setText('[data-bind="hari"]', document.getElementById('hari').value || '—');
+    setText('[data-bind="masa"]', document.getElementById('masa').value || '—');
+
+    // senarai
+    const liveObj=document.getElementById('liveObj'); liveObj.innerHTML='';
+    document.querySelectorAll('#objWrap input').forEach((el)=>{ if(el.value.trim()) { const li=document.createElement('li'); li.textContent=el.value.trim(); liveObj.appendChild(li); }});
+    const liveImp=document.getElementById('liveImp'); liveImp.innerHTML='';
+    document.querySelectorAll('#impWrap input').forEach((el)=>{ if(el.value.trim()) { const li=document.createElement('li'); li.textContent=el.value.trim(); liveImp.appendChild(li); }});
+  }
+  bindSummary();
+
+  // Reset borang
+  function resetForm(){
+    document.getElementById('namaProgram').value='';
+    document.getElementById('anjuran').selectedIndex=0;
+    document.getElementById('tarikh').value=''; document.getElementById('hari').value='';
+    document.getElementById('masa').value='12:45'; setClockFromTimeStr('12:45');
+    document.getElementById('objWrap').innerHTML='';
+    document.getElementById('impWrap').innerHTML='';
+    document.getElementById('lampiran').value='';
+    galleryImgs=[]; renderGallery();
+    bindSummary();
+    window.scrollTo({top:0,behavior:'smooth'});
+  }
+
+  // Fail helper
+  function fileToDataURL(file){
+    return new Promise((resolve,reject)=>{
+      const r=new FileReader();
+      r.onload=()=>resolve(r.result); r.onerror=reject; r.readAsDataURL(file);
+    });
+  }
+  function setText(sel,txt){ const el=document.querySelector(sel); if(el) el.textContent=txt; }
+  function escapeHtml(s){ return (s||'').replace(/[&<>"']/g,m=>({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;' }[m])); }
+
+  // Jana PDF
+  async function downloadOPR(){
+    // Pindahkan data ke template PDF
+    const tahun=document.getElementById('tahun').value||'—';
+    const nama=document.getElementById('namaProgram').value||'—';
+    const anjuran=document.getElementById('anjuran').value||'—';
+    const tarikh=document.getElementById('tarikh').value||'—';
+    const hari=document.getElementById('hari').value||'—';
+    const masa=document.getElementById('masa').value||'—';
+
+    document.getElementById('pdfTahun').textContent=tahun;
+    document.getElementById('pdfNama').textContent=nama;
+    document.getElementById('pdfAnjuran').textContent=anjuran;
+    document.getElementById('pdfTarikh').textContent=tarikh;
+    document.getElementById('pdfHari').textContent=hari;
+    document.getElementById('pdfMasa').textContent=masa;
+
+    // Senarai
+    const pdfObj=document.getElementById('pdfObj'); pdfObj.innerHTML='';
+    document.querySelectorAll('#objWrap input').forEach(el=>{ if(el.value.trim()){ const li=document.createElement('li'); li.textContent=el.value.trim(); pdfObj.appendChild(li); }});
+    const pdfImp=document.getElementById('pdfImp'); pdfImp.innerHTML='';
+    document.querySelectorAll('#impWrap input').forEach(el=>{ if(el.value.trim()){ const li=document.createElement('li'); li.textContent=el.value.trim(); pdfImp.appendChild(li); }});
+
+    // Logo
+    const srcHeader=document.getElementById('headerLogo').src;
+    document.getElementById('pdfLogo').src=srcHeader;
+
+    // Gambar lampiran (maks 8 keping utk muat 1 halaman)
+    const pdfGal=document.getElementById('pdfGallery'); pdfGal.innerHTML='';
+    galleryImgs.slice(0,8).forEach(g=>{
+      const im=document.createElement('img'); im.src=g.src; pdfGal.appendChild(im);
+    });
+
+    // Tayang sementara untuk capture
+    const sheet=document.getElementById('pdfSheet'); sheet.style.display='block';
+    await new Promise(r=>setTimeout(r,100)); // beri masa render
+
+    const canvas=await html2canvas(sheet,{scale:2,backgroundColor:'#ffffff',useCORS:true});
+    const imgData=canvas.toDataURL('image/png');
+
+    const { jsPDF } = window.jspdf;
+    const pdf=new jsPDF('p','pt','a4');
+    const pageW=pdf.internal.pageSize.getWidth();
+    const pageH=pdf.internal.pageSize.getHeight();
+    // Fit image ke A4
+    pdf.addImage(imgData,'PNG',0,0,pageW,pageW*canvas.height/canvas.width);
+    pdf.save(`OPR_${tahun}.pdf`);
+
+    // Sembunyikan kembali
+    sheet.style.display='none';
+  }
+
+  // Auto hari saat load jika ada tarikh
+  (function(){ const t=document.getElementById('tarikh').value; if(t){ const d=new Date(t); document.getElementById('hari').value=hariMY[d.getDay()] }})();
+</script>
+</body>
+</html>
+<!-- partial -->
+  
+</body>
+</html>
